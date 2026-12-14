@@ -3,15 +3,14 @@ package dev.gymmetry.ui;
 import dev.gymmetry.domain.*;
 import dev.gymmetry.exception.PasswordChangeRequiredException;
 import dev.gymmetry.service.AuthService;
-import dev.gymmetry.service.Gym;
 
 public class ConsoleUI {
-    private final Gym gym;
+    private final ConsoleServices services;
     private final AuthService auth;
     private final InputReader in;
 
-    public ConsoleUI(Gym gym, AuthService auth) {
-        this.gym = gym;
+    public ConsoleUI(ConsoleServices services, AuthService auth) {
+        this.services = services;
         this.auth = auth;
         this.in = new InputReader();
     }
@@ -67,11 +66,11 @@ public class ConsoleUI {
     private void routeToMenu(User user) {
         Person person = user.getPerson();
         if (person instanceof Admin admin) {
-            new AdminMenu(gym, in, admin).show();
+            new AdminMenu(services, in, admin).show();
         } else if (person instanceof Trainer trainer) {
-            new TrainerMenu(gym, in, trainer).show();
+            new TrainerMenu(services, in, trainer).show();
         } else if (person instanceof Member member) {
-            new MemberMenu(gym, in, member).show();
+            new MemberMenu(services, in, member).show();
         }
     }
 }

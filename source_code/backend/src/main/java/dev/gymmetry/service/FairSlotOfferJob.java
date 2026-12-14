@@ -6,15 +6,15 @@ import org.springframework.stereotype.Component;
 @Component
 public class FairSlotOfferJob {
 
-    private final Gym gym;
+    private final WaitlistService waitlistService;
 
-    public FairSlotOfferJob(Gym gym) {
-        this.gym = gym;
+    public FairSlotOfferJob(WaitlistService waitlistService) {
+        this.waitlistService = waitlistService;
     }
 
     @Scheduled(cron = "0 */15 * * * *")
     public void expireOffers() {
-        int expired = gym.expireWaitlistOffers();
+        int expired = waitlistService.expireWaitlistOffers();
         if (expired > 0) {
             System.out.println("  ✓ FairSlot expired " + expired
                     + " waitlist offer" + (expired == 1 ? "" : "s"));

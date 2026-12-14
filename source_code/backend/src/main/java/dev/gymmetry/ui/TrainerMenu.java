@@ -3,17 +3,16 @@ package dev.gymmetry.ui;
 import dev.gymmetry.domain.Session;
 import dev.gymmetry.domain.Trainer;
 import dev.gymmetry.enums.SessionStatus;
-import dev.gymmetry.service.Gym;
 
 import java.util.List;
 
 public class TrainerMenu {
-    private final Gym gym;
+    private final ConsoleServices services;
     private final InputReader in;
     private final Trainer trainer;
 
-    public TrainerMenu(Gym gym, InputReader in, Trainer trainer) {
-        this.gym = gym;
+    public TrainerMenu(ConsoleServices services, InputReader in, Trainer trainer) {
+        this.services = services;
         this.in = in;
         this.trainer = trainer;
     }
@@ -46,7 +45,7 @@ public class TrainerMenu {
 
     private void pendingRequests() {
         System.out.println("\n--- PENDING REQUESTS ---");
-        List<Session> pending = gym.getSessionsForTrainer(trainer.getId()).stream()
+        List<Session> pending = services.sessions().getSessionsForTrainer(trainer.getId()).stream()
                 .filter(s -> s.getStatus() == SessionStatus.REQUESTED).toList();
         if (pending.isEmpty()) { System.out.println("  (none)"); return; }
 
@@ -59,18 +58,18 @@ public class TrainerMenu {
         System.out.println("  1. Accept\n  2. Decline");
         int action = in.readInt("Choose: ");
         if (action == 1) {
-            gym.trainerAccept(id, trainer);
+            services.sessions().trainerAccept(id, trainer);
             System.out.println("  ✓ Accepted.");
         } else if (action == 2) {
             String reason = in.readLine("Reason: ");
-            gym.trainerDecline(id, trainer, reason);
+            services.sessions().trainerDecline(id, trainer, reason);
             System.out.println("  ✓ Declined.");
         }
     }
 
     private void mySessions() {
         System.out.println("\n--- MY SESSIONS ---");
-        for (Session s : gym.getSessionsForTrainer(trainer.getId())) {
+        for (Session s : services.sessions().getSessionsForTrainer(trainer.getId())) {
             System.out.printf("  ID=%d | %-10s | %s | %s | trainer=%s%n",
                     s.getId(), s.getMember().getName(), s.getScheduledAt(), s.getStatus(), s.getTrainerStatus());
         }
@@ -78,7 +77,7 @@ public class TrainerMenu {
 
     private void markAttendance() {
         System.out.println("\n--- MARK MEMBER ATTENDANCE ---");
-        List<Session> scheduled = gym.getSessionsForTrainer(trainer.getId()).stream()
+        List<Session> scheduled = services.sessions().getSessionsForTrainer(trainer.getId()).stream()
                 .filter(s -> s.getStatus() == SessionStatus.SCHEDULED).toList();
         if (scheduled.isEmpty()) { System.out.println("  (none scheduled)"); return; }
 
@@ -89,10 +88,10 @@ public class TrainerMenu {
         System.out.println("  1. Member PRESENT\n  2. Member NO-SHOW");
         int action = in.readInt("Choose: ");
         if (action == 1) {
-            gym.trainerMarkPresent(id, trainer);
+            services.sessions().trainerMarkPresent(id, trainer);
             System.out.println("  ✓ Marked present.");
         } else if (action == 2) {
-            gym.trainerMarkNoShow(id, trainer);
+            services.sessions().trainerMarkNoShow(id, trainer);
             System.out.println("  ✓ Marked no-show.");
         }
     }

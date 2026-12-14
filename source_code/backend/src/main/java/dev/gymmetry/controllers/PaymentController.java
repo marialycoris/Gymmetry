@@ -1,10 +1,11 @@
 package dev.gymmetry.controllers;
 
+import dev.gymmetry.service.PaymentService;
+import dev.gymmetry.service.MemberService;
 import dev.gymmetry.domain.Admin;
 import dev.gymmetry.domain.Member;
 import dev.gymmetry.domain.Payment;
 import dev.gymmetry.enums.PaymentMethod;
-import dev.gymmetry.service.Gym;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -16,10 +17,12 @@ import java.util.List;
 @CrossOrigin(origins = "*")
 public class PaymentController {
 
-    private final Gym gym;
+    private final PaymentService paymentService;
+    private final MemberService memberService;
 
-    public PaymentController(Gym gym) {
-        this.gym = gym;
+    public PaymentController(PaymentService paymentService, MemberService memberService) {
+        this.paymentService = paymentService;
+        this.memberService = memberService;
     }
 
     public record PaymentDto(int id, int memberId, String memberName, double amount,
@@ -27,7 +30,7 @@ public class PaymentController {
 
     @GetMapping
     public List<PaymentDto> getPayments(@RequestParam(required = false) Integer memberId) {
-        return gym.getAllPayments().stream()
+        return paymentService.getAllPayments().stream()
                 .filter(p -> memberId == null || p.getMember().getId() == memberId)
                 .map(this::toDto)
                 .toList();
@@ -43,10 +46,10 @@ public class PaymentController {
             if (req.method() == null || req.method().isBlank()) {
                 throw new IllegalArgumentException("method is required");
             }
-            Member member = gym.findMember(req.memberId());
+            Member member = memberService.findMember(req.memberId());
             PaymentMethod method = paymentMethod(req.method());
             Admin admin = new Admin(0, "Root Admin", "admin@gymmetry.dev");
-            Payment payment = gym.recordPayment(req.memberId(), member.getPlan(),
+            Payment payment = paymentService.recordPayment(req.memberId(), member.getPlan(),
                     req.amount(), method, admin);
             return ResponseEntity.ok(toDto(payment));
         } catch (Exception e) {

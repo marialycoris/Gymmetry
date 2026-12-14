@@ -1,8 +1,9 @@
 package dev.gymmetry.controllers;
 
+import dev.gymmetry.service.WaitlistService;
+import dev.gymmetry.service.SlotAvailabilityService;
 import dev.gymmetry.domain.WaitlistEntry;
 import dev.gymmetry.enums.WaitlistStatus;
-import dev.gymmetry.service.Gym;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,10 +22,12 @@ public class FairSlotController {
 
     private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm");
 
-    private final Gym gym;
+    private final WaitlistService waitlistService;
+    private final SlotAvailabilityService slotService;
 
-    public FairSlotController(Gym gym) {
-        this.gym = gym;
+    public FairSlotController(WaitlistService waitlistService, SlotAvailabilityService slotService) {
+        this.waitlistService = waitlistService;
+        this.slotService = slotService;
     }
 
     public record WaitlistDto(int id, int memberId, String memberName, int trainerId,
@@ -34,8 +37,8 @@ public class FairSlotController {
     @GetMapping("/waitlist")
     public List<WaitlistDto> getWaitlist(@RequestParam(required = false) Integer memberId) {
         List<WaitlistEntry> entries = memberId == null
-                ? gym.getAllWaitlist()
-                : gym.getWaitlistForMember(memberId);
+                ? waitlistService.getAllWaitlist()
+                : waitlistService.getWaitlistForMember(memberId);
         return entries.stream().map(this::toDto).toList();
     }
 
@@ -47,7 +50,7 @@ public class FairSlotController {
             if (req.memberId() == null || req.trainerId() == null) {
                 throw new IllegalArgumentException("memberId and trainerId are required");
             }
-            WaitlistEntry entry = gym.joinWaitlist(req.memberId(), req.trainerId(),
+            WaitlistEntry entry = waitlistService.joinWaitlist(req.memberId(), req.trainerId(),
                     parseWhen(req.date(), req.time()));
             return ResponseEntity.ok(toDto(entry));
         } catch (Exception e) {
@@ -58,7 +61,7 @@ public class FairSlotController {
     @DeleteMapping("/waitlist/{id}")
     public ResponseEntity<?> cancelWaitlist(@PathVariable int id) {
         try {
-            gym.cancelWaitlist(id);
+            waitlistService.cancelWaitlist(id);
             return ResponseEntity.noContent().build();
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(e.getMessage());
@@ -68,7 +71,7 @@ public class FairSlotController {
     @PostMapping("/waitlist/{id}/claim")
     public ResponseEntity<?> claimWaitlist(@PathVariable int id) {
         try {
-            gym.claimWaitlist(id);
+            waitlistService.claimWaitlist(id);
             return ResponseEntity.noContent().build();
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(e.getMessage());
@@ -83,7 +86,7 @@ public class FairSlotController {
                                              @RequestParam String date,
                                              @RequestParam String time) {
         try {
-            List<AlternativeDto> options = gym.getAlternatives(trainerId,
+            List<AlternativeDto> options = slotService.getAlternatives(trainerId,
                             LocalDate.parse(date), LocalTime.parse(time)).stream()
                     .map(a -> new AlternativeDto(a.trainerId(), a.trainerName(), a.specialty(),
                             a.date().toString(), a.time().format(TIME_FORMAT), a.kind()))
@@ -105,7 +108,7 @@ public class FairSlotController {
 
     @GetMapping("/insights")
     public InsightsDto getInsights() {
-        List<WaitlistEntry> entries = gym.getAllWaitlist();
+        List<WaitlistEntry> entries = waitlistService.getAllWaitlist();
         int waiting = (int) entries.stream()
                 .filter(e -> e.getStatus() == WaitlistStatus.WAITING).count();
         int offered = (int) entries.stream()
@@ -169,7 +172,7 @@ public class FairSlotController {
                 at.toLocalDate().toString(),
                 at.toLocalTime().format(TIME_FORMAT),
                 entry.getStatus().name(),
-                gym.getWaitlistPosition(entry),
+                waitlistService.getWaitlistPosition(entry),
                 entry.getNotifiedAt() == null ? null : entry.getNotifiedAt().toString(),
                 entry.getOfferExpiresAt() == null ? null : entry.getOfferExpiresAt().toString());
     }

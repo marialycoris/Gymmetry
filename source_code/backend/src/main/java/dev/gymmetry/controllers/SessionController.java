@@ -1,8 +1,9 @@
 package dev.gymmetry.controllers;
 
+import dev.gymmetry.service.SessionService;
+import dev.gymmetry.service.TrainerService;
 import dev.gymmetry.domain.*;
 import dev.gymmetry.enums.SessionStatus;
-import dev.gymmetry.service.Gym;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -15,10 +16,12 @@ import java.util.List;
 @CrossOrigin(origins = "*")
 public class SessionController {
 
-    private final Gym gym;
+    private final SessionService sessionService;
+    private final TrainerService trainerService;
 
-    public SessionController(Gym gym) {
-        this.gym = gym;
+    public SessionController(SessionService sessionService, TrainerService trainerService) {
+        this.sessionService = sessionService;
+        this.trainerService = trainerService;
     }
 
     // Shape expected by the frontend (see frontend/src/lib/types.ts Session)
@@ -33,7 +36,7 @@ public class SessionController {
     public List<SessionDto> getSessions(@RequestParam(required = false) Integer memberId,
                                         @RequestParam(required = false) Integer trainerId,
                                         @RequestParam(required = false) String status) {
-        return gym.getAllSessions().stream()
+        return sessionService.getAllSessions().stream()
                 .map(this::toDto)
                 .filter(dto -> memberId == null || dto.memberId() == memberId)
                 .filter(dto -> trainerId == null || !dto.status().equals("REASSIGN_PENDING"))
@@ -44,12 +47,12 @@ public class SessionController {
 
     @GetMapping("/member/{memberId}")
     public List<SessionDto> getMemberSessions(@PathVariable int memberId) {
-        return gym.getSessionsForMember(memberId).stream().map(this::toDto).toList();
+        return sessionService.getSessionsForMember(memberId).stream().map(this::toDto).toList();
     }
 
     @GetMapping("/trainer/{trainerId}")
     public List<SessionDto> getTrainerSessions(@PathVariable int trainerId) {
-        return gym.getSessionsForTrainer(trainerId).stream().map(this::toDto).toList();
+        return sessionService.getSessionsForTrainer(trainerId).stream().map(this::toDto).toList();
     }
 
     // Member books a session (frontend sends date + time; scheduledAt kept for older callers)
@@ -61,7 +64,7 @@ public class SessionController {
             LocalDateTime when = req.scheduledAt() != null
                     ? LocalDateTime.parse(req.scheduledAt())
                     : parseWhen(req.date(), req.time());
-            Session s = gym.requestSession(req.memberId(), req.trainerId(), when);
+            Session s = sessionService.requestSession(req.memberId(), req.trainerId(), when);
             return ResponseEntity.ok(toDto(s));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(e.getMessage());
@@ -80,7 +83,7 @@ public class SessionController {
             LocalDateTime when = req.scheduledAt() != null
                     ? LocalDateTime.parse(req.scheduledAt())
                     : parseWhen(req.date(), req.time());
-            gym.memberReschedule(id, req.memberId(), when, req.trainerId());
+            sessionService.memberReschedule(id, req.memberId(), when, req.trainerId());
             return ResponseEntity.noContent().build();
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(e.getMessage());
@@ -94,7 +97,7 @@ public class SessionController {
                                           @RequestBody MemberCancelRequest req) {
         try {
             if (req.memberId() == null) throw new IllegalArgumentException("memberId is required");
-            gym.memberCancel(id, req.memberId());
+            sessionService.memberCancel(id, req.memberId());
             return ResponseEntity.noContent().build();
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(e.getMessage());
@@ -108,7 +111,7 @@ public class SessionController {
     public ResponseEntity<?> respondToSession(@PathVariable int id, @RequestBody ResponseRequest req) {
         try {
             if (req.accept() == null) throw new IllegalArgumentException("accept is required");
-            gym.respondToSession(id, req.accept(), req.reason());
+            sessionService.respondToSession(id, req.accept(), req.reason());
             return ResponseEntity.noContent().build();
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(e.getMessage());
@@ -122,7 +125,7 @@ public class SessionController {
                                                    @RequestBody ReassignmentResponseRequest req) {
         try {
             if (req.accept() == null) throw new IllegalArgumentException("accept is required");
-            gym.respondToReassignment(id, req.accept());
+            sessionService.respondToReassignment(id, req.accept());
             return ResponseEntity.noContent().build();
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(e.getMessage());
@@ -135,7 +138,7 @@ public class SessionController {
     @PutMapping("/{id}/complete")
     public ResponseEntity<?> completeSession(@PathVariable int id, @RequestBody(required = false) CompleteRequest req) {
         try {
-            gym.completeSession(id, req == null ? null : req.note());
+            sessionService.completeSession(id, req == null ? null : req.note());
             return ResponseEntity.noContent().build();
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(e.getMessage());
@@ -145,7 +148,7 @@ public class SessionController {
     @PutMapping("/{id}/no-show")
     public ResponseEntity<?> markNoShow(@PathVariable int id) {
         try {
-            gym.markNoShow(id);
+            sessionService.markNoShow(id);
             return ResponseEntity.noContent().build();
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(e.getMessage());
@@ -158,7 +161,7 @@ public class SessionController {
     public ResponseEntity<?> markTrainerAbsent(@PathVariable int id,
                                                 @RequestBody(required = false) TrainerAbsentRequest req) {
         try {
-            gym.markTrainerAbsent(id, req == null ? null : req.reason());
+            sessionService.markTrainerAbsent(id, req == null ? null : req.reason());
             return ResponseEntity.noContent().build();
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(e.getMessage());
@@ -168,7 +171,7 @@ public class SessionController {
     @PutMapping("/{id}/cancel")
     public ResponseEntity<?> adminCancel(@PathVariable int id) {
         try {
-            gym.adminCancel(id);
+            sessionService.adminCancel(id);
             return ResponseEntity.noContent().build();
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(e.getMessage());
@@ -187,7 +190,7 @@ public class SessionController {
             if (outcome != SessionStatus.COMPLETED && outcome != SessionStatus.NOT_HELD) {
                 throw new IllegalArgumentException("Attendance status must be COMPLETED or NOT_HELD");
             }
-            gym.overrideAttendance(id, outcome);
+            sessionService.overrideAttendance(id, outcome);
             return ResponseEntity.noContent().build();
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(e.getMessage());
@@ -198,8 +201,8 @@ public class SessionController {
     @PostMapping("/{id}/accept")
     public ResponseEntity<?> acceptSession(@PathVariable int id, @RequestParam int trainerId) {
         try {
-            Trainer t = gym.findTrainer(trainerId);
-            gym.trainerAccept(id, t);
+            Trainer t = trainerService.findTrainer(trainerId);
+            sessionService.trainerAccept(id, t);
             return ResponseEntity.ok("Session accepted");
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(e.getMessage());
@@ -212,8 +215,8 @@ public class SessionController {
     @PostMapping("/{id}/decline")
     public ResponseEntity<?> declineSession(@PathVariable int id, @RequestBody DeclineRequest req) {
         try {
-            Trainer t = gym.findTrainer(req.trainerId());
-            gym.trainerDecline(id, t, req.reason());
+            Trainer t = trainerService.findTrainer(req.trainerId());
+            sessionService.trainerDecline(id, t, req.reason());
             return ResponseEntity.ok("Session declined");
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(e.getMessage());
@@ -227,8 +230,8 @@ public class SessionController {
     public ResponseEntity<?> reassignSession(@PathVariable int id, @RequestBody ReassignRequest req) {
         try {
             if (req.trainerId() == null) throw new IllegalArgumentException("trainerId is required");
-            Trainer t = gym.findTrainer(req.trainerId());
-            gym.reassignSession(id, t);
+            Trainer t = trainerService.findTrainer(req.trainerId());
+            sessionService.reassignSession(id, t);
             return ResponseEntity.noContent().build();
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(e.getMessage());

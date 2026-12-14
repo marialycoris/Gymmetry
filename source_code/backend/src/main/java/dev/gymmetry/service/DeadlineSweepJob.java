@@ -8,10 +8,10 @@ import org.springframework.stereotype.Component;
 @Component
 public class DeadlineSweepJob {
 
-    private final Gym gym;
+    private final SessionService sessionService;
 
-    public DeadlineSweepJob(Gym gym) {
-        this.gym = gym;
+    public DeadlineSweepJob(SessionService sessionService) {
+        this.sessionService = sessionService;
     }
 
     @Scheduled(cron = "0 0 0 * * *")
@@ -25,7 +25,7 @@ public class DeadlineSweepJob {
     }
 
     private void sweep() {
-        int flagged = gym.sweepMissedDeadlines();
+        int flagged = sessionService.sweepMissedDeadlines();
         if (flagged > 0) {
             System.out.println("  ✓ Deadline sweep flagged " + flagged
                     + " session" + (flagged == 1 ? "" : "s") + " as not held");

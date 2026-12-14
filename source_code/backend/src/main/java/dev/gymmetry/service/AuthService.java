@@ -116,6 +116,13 @@ public class AuthService {
         return userRepo.findByPerson(role, personId);
     }
 
+    public void setAccountEnabled(String username, boolean enabled) {
+        User user = findByUsername(username);
+        if (user == null) throw new IllegalArgumentException("No user: " + username);
+        if (enabled) enableUser(user);
+        else disableUser(user);
+    }
+
     public void disableUser(User user) {
         user.setAccountStatus(AccountStatus.DISABLED);
         userRepo.update(user);

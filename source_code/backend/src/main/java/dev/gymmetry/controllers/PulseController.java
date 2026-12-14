@@ -1,11 +1,14 @@
 package dev.gymmetry.controllers;
 
+import dev.gymmetry.service.MemberService;
+import dev.gymmetry.service.SessionService;
+import dev.gymmetry.service.AttendanceService;
+import dev.gymmetry.service.AuthService;
 import dev.gymmetry.domain.*;
 import dev.gymmetry.enums.AccountStatus;
 import dev.gymmetry.enums.MembershipStatus;
 import dev.gymmetry.enums.Role;
 import dev.gymmetry.enums.SessionStatus;
-import dev.gymmetry.service.Gym;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -20,10 +23,16 @@ import java.util.Set;
 @CrossOrigin(origins = "*")
 public class PulseController {
 
-    private final Gym gym;
+    private final MemberService memberService;
+    private final SessionService sessionService;
+    private final AttendanceService attendanceService;
+    private final AuthService authService;
 
-    public PulseController(Gym gym) {
-        this.gym = gym;
+    public PulseController(MemberService memberService, SessionService sessionService, AttendanceService attendanceService, AuthService authService) {
+        this.memberService = memberService;
+        this.sessionService = sessionService;
+        this.attendanceService = attendanceService;
+        this.authService = authService;
     }
 
     public record PulseInsight(int memberId, String name, String level, String signal,
@@ -33,13 +42,13 @@ public class PulseController {
     @GetMapping("/members")
     public List<PulseInsight> members() {
         LocalDate today = LocalDate.now();
-        List<Member> members = gym.getAllMembers();
-        List<Session> sessions = gym.getAllSessions();
-        List<AttendanceRecord> attendance = gym.getAllAttendance();
+        List<Member> members = memberService.getAllMembers();
+        List<Session> sessions = sessionService.getAllSessions();
+        List<AttendanceRecord> attendance = attendanceService.getAllAttendance();
 
         List<PulseInsight> result = new ArrayList<>();
         for (Member m : members) {
-            User user = gym.getAuthService().findByPerson(Role.MEMBER, m.getId());
+            User user = authService.findByPerson(Role.MEMBER, m.getId());
             if (user != null && user.getAccountStatus() == AccountStatus.DISABLED) continue;
             result.add(insight(m, today, sessions, attendance));
         }

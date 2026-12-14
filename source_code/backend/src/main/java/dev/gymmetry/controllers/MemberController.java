@@ -1,10 +1,12 @@
 package dev.gymmetry.controllers;
 
+import dev.gymmetry.service.MemberService;
+import dev.gymmetry.service.PaymentService;
+import dev.gymmetry.service.AttendanceService;
 import dev.gymmetry.domain.*;
 import dev.gymmetry.enums.AccountStatus;
 import dev.gymmetry.enums.MembershipStatus;
 import dev.gymmetry.enums.PaymentMethod;
-import dev.gymmetry.service.Gym;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -16,10 +18,14 @@ import java.util.List;
 @CrossOrigin(origins = "*")
 public class MemberController {
 
-    private final Gym gym;
+    private final MemberService memberService;
+    private final PaymentService paymentService;
+    private final AttendanceService attendanceService;
 
-    public MemberController(Gym gym) {
-        this.gym = gym;
+    public MemberController(MemberService memberService, PaymentService paymentService, AttendanceService attendanceService) {
+        this.memberService = memberService;
+        this.paymentService = paymentService;
+        this.attendanceService = attendanceService;
     }
 
     public record MemberDto(int id, String name, String firstName, String lastName, String username,
@@ -31,14 +37,14 @@ public class MemberController {
     // Get all members
     @GetMapping
     public List<MemberDto> getAllMembers() {
-        return gym.getAllMembers().stream().map(this::toDto).toList();
+        return memberService.getAllMembers().stream().map(this::toDto).toList();
     }
 
     // Get a specific member
     @GetMapping("/{id}")
     public ResponseEntity<?> getMember(@PathVariable int id) {
         try {
-            return ResponseEntity.ok(toDto(gym.findMember(id)));
+            return ResponseEntity.ok(toDto(memberService.findMember(id)));
         } catch (Exception e) {
             return ResponseEntity.notFound().build();
         }
@@ -70,7 +76,7 @@ public class MemberController {
                     req.firstName(), req.lastName(), dob, req.gender(),
                     blankToNull(req.address()), req.contactNumber(),
                     req.emergencyContactNumber(), blankToNull(req.medicalCondition()));
-            return ResponseEntity.ok(toDto(gym.registerMember(m, req.username(), password)));
+            return ResponseEntity.ok(toDto(memberService.registerMember(m, req.username(), password)));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(e.getMessage());
         }
@@ -84,14 +90,14 @@ public class MemberController {
     @PutMapping("/{id}")
     public ResponseEntity<?> updateMember(@PathVariable int id, @RequestBody UpdateMemberRequest req) {
         try {
-            User user = gym.findMemberUser(id);
+            User user = memberService.findMemberUser(id);
             String oldUsername = user == null ? null : user.getUsername();
 
-            Member m = gym.updateMemberDetails(id, req.firstName(), req.lastName(),
+            Member m = memberService.updateMemberDetails(id, req.firstName(), req.lastName(),
                     parseDate(req.dateOfBirth()), req.gender(), blankToNull(req.address()),
                     req.contactNumber(), req.emergencyContactNumber(),
                     blankToNull(req.medicalCondition()));
-            gym.renameMemberUser(id, oldUsername, req.username());
+            memberService.renameMemberUser(id, oldUsername, req.username());
             return ResponseEntity.ok(toDto(m));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(e.getMessage());
@@ -103,7 +109,7 @@ public class MemberController {
     @PutMapping("/{id}/plan")
     public ResponseEntity<?> updateMemberPlan(@PathVariable int id, @RequestBody PlanRequest req) {
         try {
-            gym.updateMemberPlan(id, planFrom(req.plan()));
+            memberService.updateMemberPlan(id, planFrom(req.plan()));
             return ResponseEntity.noContent().build();
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(e.getMessage());
@@ -113,7 +119,7 @@ public class MemberController {
     @PostMapping("/{id}/renew")
     public ResponseEntity<?> renewMember(@PathVariable int id) {
         try {
-            gym.renewMember(id);
+            memberService.renewMember(id);
             return ResponseEntity.noContent().build();
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(e.getMessage());
@@ -125,7 +131,7 @@ public class MemberController {
     @PutMapping("/{id}/status")
     public ResponseEntity<?> setMemberActive(@PathVariable int id, @RequestBody StatusRequest req) {
         try {
-            gym.setMemberActive(id, req.active());
+            memberService.setMemberActive(id, req.active());
             return ResponseEntity.noContent().build();
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(e.getMessage());
@@ -138,7 +144,7 @@ public class MemberController {
     @PutMapping("/{id}/password")
     public ResponseEntity<?> setMemberPassword(@PathVariable int id, @RequestBody PasswordRequest req) {
         try {
-            gym.setMemberPassword(id, req.password());
+            memberService.setMemberPassword(id, req.password());
             return ResponseEntity.noContent().build();
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(e.getMessage());
@@ -155,7 +161,7 @@ public class MemberController {
             // Assuming admin ID 0 for the seeded admin
             Admin admin = new Admin(0, "Root Admin", "admin@gymmetry.dev");
             PaymentMethod method = PaymentMethod.valueOf(req.method().toUpperCase());
-            Payment p = gym.recordPayment(id, plan, req.amount(), method, admin);
+            Payment p = paymentService.recordPayment(id, plan, req.amount(), method, admin);
             return ResponseEntity.ok(p);
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(e.getMessage());
@@ -163,8 +169,8 @@ public class MemberController {
     }
 
     private MemberDto toDto(Member m) {
-        User user = gym.findMemberUser(m.getId());
-        LocalDate lastAttendance = gym.getAttendanceForMember(m.getId()).stream()
+        User user = memberService.findMemberUser(m.getId());
+        LocalDate lastAttendance = attendanceService.getAttendanceForMember(m.getId()).stream()
                 .map(a -> a.getRecordedAt().toLocalDate())
                 .max(LocalDate::compareTo)
                 .orElse(null);

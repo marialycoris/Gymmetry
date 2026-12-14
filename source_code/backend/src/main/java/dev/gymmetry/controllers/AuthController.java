@@ -3,7 +3,6 @@ package dev.gymmetry.controllers;
 import dev.gymmetry.domain.*;
 import dev.gymmetry.exception.PasswordChangeRequiredException;
 import dev.gymmetry.service.AuthService;
-import dev.gymmetry.service.Gym;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -13,11 +12,9 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final AuthService authService;
-    private final Gym gym;
 
-    public AuthController(AuthService authService, Gym gym) {
+    public AuthController(AuthService authService) {
         this.authService = authService;
-        this.gym = gym;
     }
 
     // 1. Login Endpoint

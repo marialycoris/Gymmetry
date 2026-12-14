@@ -2,18 +2,17 @@ package dev.gymmetry.ui;
 
 import dev.gymmetry.domain.*;
 import dev.gymmetry.enums.SessionStatus;
-import dev.gymmetry.service.Gym;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
 public class MemberMenu {
-    private final Gym gym;
+    private final ConsoleServices services;
     private final InputReader in;
     private final Member member;
 
-    public MemberMenu(Gym gym, InputReader in, Member member) {
-        this.gym = gym;
+    public MemberMenu(ConsoleServices services, InputReader in, Member member) {
+        this.services = services;
         this.in = in;
         this.member = member;
     }
@@ -61,20 +60,20 @@ public class MemberMenu {
             return;
         }
         LocalDateTime when = in.readDateTime("Preferred date/time");
-        List<Trainer> available = gym.getAvailableTrainers(when);
+        List<Trainer> available = services.slots().getAvailableTrainers(when);
         if (available.isEmpty()) { System.out.println("  No trainers available at that time."); return; }
         
         for (Trainer t : available) {
             System.out.printf("    ID=%d | %-14s | %s%n", t.getId(), t.getName(), t.getSpecialties());
         }
         int trainerId = in.readInt("  Trainer ID: ");
-        Session s = gym.requestSession(member.getId(), trainerId, when);
+        Session s = services.sessions().requestSession(member.getId(), trainerId, when);
         System.out.println("  ✓ Session requested: " + s);
     }
 
     private void upcomingSessions() {
         System.out.println("\n--- MY UPCOMING SESSIONS ---");
-        List<Session> mine = gym.getSessionsForMember(member.getId());
+        List<Session> mine = services.sessions().getSessionsForMember(member.getId());
         if (mine.isEmpty()) { System.out.println("  (none)"); return; }
         for (Session s : mine) {
             System.out.printf("  ID=%d | Trainer=%-14s | %s | %s%n",
@@ -83,12 +82,12 @@ public class MemberMenu {
         int id = in.readInt("\nSession ID to manage (0 to skip): ");
         if (id == 0) return;
         
-        Session s = gym.findSession(id);
+        Session s = services.sessions().findSession(id);
         if (s.getStatus() == SessionStatus.REASSIGN_PENDING) {
             System.out.println("  Proposed trainer: " + s.getTrainer().getName());
             System.out.println("  1. Accept proposed trainer\n  2. Reject (cancel session)");
             int response = in.readInt("Choose: ");
-            gym.respondToReassignment(id, response == 1);
+            services.sessions().respondToReassignment(id, response == 1);
             System.out.println(response == 1 ? "  ✓ Trainer accepted — request sent." : "  ✓ Proposed trainer rejected — session cancelled.");
             return;
         }
@@ -101,18 +100,18 @@ public class MemberMenu {
         if (action == 1) {
             LocalDateTime newTime = in.readDateTime("New date/time");
             int newTrainerId = in.readInt("New trainer ID (same as current = " + s.getTrainer().getId() + "): ");
-            Trainer newTrainer = gym.findTrainer(newTrainerId);
-            gym.memberReschedule(id, member, newTime, newTrainer);
+            Trainer newTrainer = services.trainers().findTrainer(newTrainerId);
+            services.sessions().memberReschedule(id, member, newTime, newTrainer);
             System.out.println("  ✓ Rescheduled.");
         } else if (action == 2) {
-            gym.memberCancel(id, member);
+            services.sessions().memberCancel(id, member);
             System.out.println("  ✓ Cancelled.");
         }
     }
 
     private void attendanceHistory() {
         System.out.println("\n--- MY ATTENDANCE ---");
-        List<AttendanceRecord> records = gym.getAttendanceForMember(member.getId());
+        List<AttendanceRecord> records = services.attendance().getAttendanceForMember(member.getId());
         if (records.isEmpty()) { System.out.println("  (none)"); return; }
         for (AttendanceRecord a : records) {
             System.out.printf("  %s — Trainer: %s%n", a.getRecordedAt(), a.getTrainer().getName());

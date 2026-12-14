@@ -1,9 +1,10 @@
 package dev.gymmetry.controllers;
 
+import dev.gymmetry.service.TrainerService;
+import dev.gymmetry.service.SlotAvailabilityService;
 import dev.gymmetry.domain.Trainer;
 import dev.gymmetry.domain.User;
 import dev.gymmetry.enums.AccountStatus;
-import dev.gymmetry.service.Gym;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -15,10 +16,12 @@ import java.util.List;
 @CrossOrigin(origins = "*")
 public class TrainerController {
 
-    private final Gym gym;
+    private final TrainerService trainerService;
+    private final SlotAvailabilityService slotService;
 
-    public TrainerController(Gym gym) {
-        this.gym = gym;
+    public TrainerController(TrainerService trainerService, SlotAvailabilityService slotService) {
+        this.trainerService = trainerService;
+        this.slotService = slotService;
     }
 
     public record TrainerDto(int id, String name, String firstName, String lastName, String email,
@@ -27,7 +30,7 @@ public class TrainerController {
 
     @GetMapping
     public List<TrainerDto> getAllTrainers(@RequestParam(defaultValue = "false") boolean includeDisabled) {
-        return gym.getAllTrainers().stream()
+        return trainerService.getAllTrainers().stream()
                 .map(this::toDto)
                 .filter(t -> includeDisabled || t.status().equals("ACTIVE"))
                 .toList();
@@ -36,7 +39,7 @@ public class TrainerController {
     @GetMapping("/{id}")
     public ResponseEntity<?> getTrainer(@PathVariable int id) {
         try {
-            return ResponseEntity.ok(toDto(gym.findTrainer(id)));
+            return ResponseEntity.ok(toDto(trainerService.findTrainer(id)));
         } catch (Exception e) {
             return ResponseEntity.notFound().build();
         }
@@ -57,7 +60,7 @@ public class TrainerController {
             Trainer t = new Trainer(0, name, req.email(), req.firstName(), req.lastName(),
                     req.gender(), req.contactNumber(), req.address(), blankToNull(req.license()));
             if (req.specialty() != null && !req.specialty().isBlank()) t.addSpecialty(req.specialty());
-            return ResponseEntity.ok(toDto(gym.registerTrainer(t, req.username(), req.tempPassword())));
+            return ResponseEntity.ok(toDto(trainerService.registerTrainer(t, req.username(), req.tempPassword())));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(e.getMessage());
         }
@@ -72,7 +75,7 @@ public class TrainerController {
     @PutMapping("/{id}")
     public ResponseEntity<?> updateTrainer(@PathVariable int id, @RequestBody UpdateTrainerRequest req) {
         try {
-            return ResponseEntity.ok(toDto(gym.updateTrainer(id, req.name(), req.email(), req.specialty())));
+            return ResponseEntity.ok(toDto(trainerService.updateTrainer(id, req.name(), req.email(), req.specialty())));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(e.getMessage());
         }
@@ -83,7 +86,7 @@ public class TrainerController {
     @PutMapping("/{id}/status")
     public ResponseEntity<?> setTrainerActive(@PathVariable int id, @RequestBody StatusRequest req) {
         try {
-            gym.setTrainerActive(id, req.active());
+            trainerService.setTrainerActive(id, req.active());
             return ResponseEntity.ok().build();
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(e.getMessage());
@@ -96,7 +99,7 @@ public class TrainerController {
     @PutMapping("/{id}/password")
     public ResponseEntity<?> setTrainerPassword(@PathVariable int id, @RequestBody PasswordRequest req) {
         try {
-            gym.setTrainerPassword(id, req.password());
+            trainerService.setTrainerPassword(id, req.password());
             return ResponseEntity.noContent().build();
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(e.getMessage());
@@ -108,7 +111,7 @@ public class TrainerController {
     @GetMapping("/{id}/slots")
     public ResponseEntity<?> getSlots(@PathVariable int id, @RequestParam String date) {
         try {
-            return ResponseEntity.ok(gym.getOpenSlots(id, LocalDate.parse(date)).stream()
+            return ResponseEntity.ok(slotService.getOpenSlots(id, LocalDate.parse(date)).stream()
                     .map(s -> new SlotDto(s.time().toString(), s.available(), s.capacity(),
                             s.booked(), s.remaining()))
                     .toList());
@@ -118,7 +121,7 @@ public class TrainerController {
     }
 
     private TrainerDto toDto(Trainer t) {
-        User user = gym.findTrainerUser(t.getId());
+        User user = trainerService.findTrainerUser(t.getId());
         String specialty = t.getSpecialties().isEmpty() ? "" : t.getSpecialties().get(0);
         String status = user != null && user.getAccountStatus() == AccountStatus.ENABLED ? "ACTIVE" : "DISABLED";
         return new TrainerDto(t.getId(), t.getName(), t.getFirstName(), t.getLastName(), t.getEmail(),

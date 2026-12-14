@@ -1,5 +1,10 @@
 package dev.gymmetry.controllers;
 
+import dev.gymmetry.service.PaymentService;
+import dev.gymmetry.service.MemberService;
+import dev.gymmetry.service.SessionService;
+import dev.gymmetry.service.TrainerService;
+import dev.gymmetry.service.AuthService;
 import dev.gymmetry.domain.*;
 import dev.gymmetry.enums.AccountStatus;
 import dev.gymmetry.enums.MembershipStatus;
@@ -7,7 +12,6 @@ import dev.gymmetry.enums.PaymentMethod;
 import dev.gymmetry.enums.PaymentStatus;
 import dev.gymmetry.enums.Role;
 import dev.gymmetry.enums.SessionStatus;
-import dev.gymmetry.service.Gym;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.LinkedHashMap;
@@ -19,10 +23,18 @@ import java.util.Map;
 @CrossOrigin(origins = "*")
 public class ReportController {
 
-    private final Gym gym;
+    private final PaymentService paymentService;
+    private final MemberService memberService;
+    private final SessionService sessionService;
+    private final TrainerService trainerService;
+    private final AuthService authService;
 
-    public ReportController(Gym gym) {
-        this.gym = gym;
+    public ReportController(PaymentService paymentService, MemberService memberService, SessionService sessionService, TrainerService trainerService, AuthService authService) {
+        this.paymentService = paymentService;
+        this.memberService = memberService;
+        this.sessionService = sessionService;
+        this.trainerService = trainerService;
+        this.authService = authService;
     }
 
     public record TrainerAttendance(int trainerId, String name, int held, int notHeld) {}
@@ -37,10 +49,10 @@ public class ReportController {
 
     @GetMapping("/summary")
     public ReportsResponse summary() {
-        List<Payment> payments = gym.getAllPayments();
-        List<Member> members = gym.getAllMembers();
-        List<Session> sessions = gym.getAllSessions();
-        List<Trainer> trainers = gym.getAllTrainers();
+        List<Payment> payments = paymentService.getAllPayments();
+        List<Member> members = memberService.getAllMembers();
+        List<Session> sessions = sessionService.getAllSessions();
+        List<Trainer> trainers = trainerService.getAllTrainers();
 
         Map<String, Double> revenueByMethod = new LinkedHashMap<>();
         revenueByMethod.put("CASH", 0.0);
@@ -90,7 +102,7 @@ public class ReportController {
 
     private boolean isActive(Member m) {
         if (m.getMembershipStatus() != MembershipStatus.ACTIVE) return false;
-        User user = gym.getAuthService().findByPerson(Role.MEMBER, m.getId());
+        User user = authService.findByPerson(Role.MEMBER, m.getId());
         return user == null || user.getAccountStatus() != AccountStatus.DISABLED;
     }
 

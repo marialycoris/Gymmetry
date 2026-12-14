@@ -32,6 +32,11 @@ public class Trainer extends Person {
         this.license = license;
     }
 
+    /** First listed specialty, or an empty string when the trainer has none. */
+    public String getPrimarySpecialty() {
+        return specialties.isEmpty() ? "" : specialties.get(0);
+    }
+
     public List<String> getSpecialties() {
         return List.copyOf(specialties);   // defensive copy — encapsulation
     }
