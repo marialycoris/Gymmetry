@@ -28,6 +28,7 @@ public class MemberService {
     }
 
     public Member registerMember(Member member, String username, String password) {
+        member.activate(LocalDate.now());
         Member m = memberRepo.save(member); // returns with real ID
         authService.createUser(username, password, m, true);
         return m;

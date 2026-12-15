@@ -54,7 +54,7 @@ function Overview({ go, memberId }: { go: (id: string) => void; memberId: number
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Days left" value={Math.max(left, 0)} hint={`${pretty(m.plan)} · expires ${fmtDate(m.expiresAt)}`} icon={<IdCard className="h-5 w-5" />} />
+        <Stat label="Days left" value={Number.isNaN(left) ? '—' : Math.max(left, 0)} hint={`${pretty(m.plan)} · expires ${fmtDate(m.expiresAt)}`} icon={<IdCard className="h-5 w-5" />} />
         <Stat label="Upcoming sessions" value={upcoming.length} hint="Accepted by your trainer" icon={<CalendarDays className="h-5 w-5" />} />
         <Stat label="Requests waiting" value={pending.length} hint="Waiting for a trainer’s answer" icon={<Inbox className="h-5 w-5" />} />
         <Stat label="Sessions attended" value={held} hint={`Last visit ${fmtDate(m.lastAttendance)}`} icon={<ClipboardCheck className="h-5 w-5" />} />

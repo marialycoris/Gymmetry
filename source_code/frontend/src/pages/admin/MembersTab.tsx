@@ -124,7 +124,7 @@ export function MembersTab({ focusMemberId, onFocusHandled }: MembersTabProps = 
                 <td className={`${td} font-semibold`}>{m.name}<span className="block text-xs font-normal text-gray-500">@{m.username}</span></td>
                 <td className={td}><Badge value={m.plan} /></td>
                 <td className={td}><Badge value={m.status} /></td>
-                <td className={td}>{fmtDate(m.expiresAt)}<span className="block text-xs text-gray-500">{left >= 0 ? `in ${left} days` : `${-left} days ago`}</span></td>
+                <td className={td}>{fmtDate(m.expiresAt)}<span className="block text-xs text-gray-500">{Number.isNaN(left) ? '' : left >= 0 ? `in ${left} days` : `${-left} days ago`}</span></td>
                 <td className={td}>{fmtDate(m.lastAttendance)}</td>
                 <td className={td}>
                   <div className="flex flex-wrap gap-1">

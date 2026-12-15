@@ -313,7 +313,6 @@ All routes are under `/api`. The frontend uses `PUT /sessions/{id}/response`; `P
 - A legacy console UI exists under `ui/`, but the delivered entry point starts only the Spring Boot web server.
 - The seeded `admin123` password does not satisfy the normal password policy because it is created through the seed path.
 - Members may only reschedule or cancel sessions at least 48 hours ahead.
-- The database version is not pinned in the project configuration.
 
 ## Future Improvements
 

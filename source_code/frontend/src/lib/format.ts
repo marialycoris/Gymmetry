@@ -2,8 +2,13 @@ export const money = (n: number) => `₱${n.toLocaleString('en-PH')}`;
 
 export const today = () => new Date().toLocaleDateString('en-CA'); // yyyy-mm-dd, local time
 
-export const fmtDate = (iso: string | null) =>
-  iso ? new Date(`${iso}T00:00`).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }) : '—';
+export const fmtDate = (iso: string | null) => {
+  if (!iso) return '—';
+  const t = new Date(`${iso}T00:00`).getTime();
+  return Number.isNaN(t)
+    ? '—'
+    : new Date(t).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' });
+};
 
 export const fmtTime = (hhmm: string) => {
   const [h, m] = hhmm.split(':').map(Number);
@@ -11,8 +16,11 @@ export const fmtTime = (hhmm: string) => {
 };
 
 /** Days from today until the given date (negative if in the past). */
-export const daysUntil = (iso: string) =>
-  Math.round((new Date(`${iso}T00:00`).getTime() - new Date(`${today()}T00:00`).getTime()) / 864e5);
+export const daysUntil = (iso: string | null) => {
+  if (!iso) return NaN;
+  const t = new Date(`${iso}T00:00`).getTime();
+  return Number.isNaN(t) ? NaN : Math.round((t - new Date(`${today()}T00:00`).getTime()) / 864e5);
+};
 
 export const msUntil = (date: string, time: string) =>
   new Date(`${date}T${time}:00`).getTime() - Date.now();
